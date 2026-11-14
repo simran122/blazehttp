@@ -352,8 +352,9 @@ impl HeaderTemplate {
     without leading zeros and without a trailing dot. So `127.1`, `2130706433`, `0x7f.0.0.1`, `127.0.0.01` and
     `1.2.3.4.` (all `127.0.0.1` or `1.2.3.4` to WHATWG) and `a.1` are rejected; `a.1b` and `a.0xg` stay domains.
     `host.rs` parses the name as
-    [`Ipv4Addr`](https://doc.rust-lang.org/1.99.1/core/net/struct.Ipv4Addr.html) and compares its `Display`
-    (dotted decimal, the serializer's form) against the bytes, as for IPv6, so each IPv4 origin has one spelling;
+    [`Ipv4Addr`](https://doc.rust-lang.org/1.99.1/core/net/struct.Ipv4Addr.html#textual-representation), whose
+    parser takes only dot-decimal with no octal (leading `0`) or hex part, which is the serializer's form, so each
+    IPv4 origin has one spelling (a write-back compare, as for IPv6, was an equivalent mutant: fix round 3);
   - then optionally `:` and 1–5 DIGIT without a leading zero and a value 1–65535 (WHATWG omits default ports and
     never pads);
   - non-empty.

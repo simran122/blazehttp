@@ -2,7 +2,7 @@
 //! serialiser writes it for an `http(s)` URL, so one origin has one spelling and the byte-equality binding of the
 //! template to its connection is sound.
 
-use core::fmt::{self, Write as _};
+use core::fmt;
 use core::net::{Ipv4Addr, Ipv6Addr};
 use core::ops::Range;
 
@@ -70,17 +70,12 @@ fn ends_in_a_number(labels: &[u8]) -> bool {
 }
 
 /// Whether `name` is an IPv4 address in the URL Standard's IPv4 serialisation (§3.6): four decimal parts 0–255
-/// without leading zeros and no trailing dot. `Ipv4Addr`'s `Display` writes exactly that form, so the parsed address
-/// is written back and compared without allocating.
+/// without leading zeros and no trailing dot. `Ipv4Addr`'s `FromStr` accepts exactly that form: dot-decimal only,
+/// octal (a leading `0`) and hexadecimal parts rejected ([`Ipv4Addr`, "Textual
+/// representation"](https://doc.rust-lang.org/1.99.1/core/net/struct.Ipv4Addr.html#textual-representation)), so a
+/// successful parse is the canonical spelling and needs no write-back.
 fn is_whatwg_ipv4(name: &[u8]) -> bool {
-    let Some(address) = core::str::from_utf8(name)
-        .ok()
-        .and_then(|text| text.parse::<Ipv4Addr>().ok())
-    else {
-        return false;
-    };
-    let mut expected = PrefixMatcher(Some(name));
-    write!(expected, "{address}").is_ok() && expected.0 == Some(&[])
+    core::str::from_utf8(name).is_ok_and(|text| text.parse::<Ipv4Addr>().is_ok())
 }
 
 /// Whether `literal` is `address` in the URL Standard's IPv6 serialisation (§3.6): lowercase hex pieces without
