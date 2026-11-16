@@ -1124,6 +1124,10 @@ target check; then 601 s and 2,681,933 executions on the final target check, con
     (fix round 1, outside `writer/` now) is equivalent for the same reason (the first task report).
   - **Final target check** (the fold, `target.rs` only; the other writer files are unchanged since the run above):
     52 mutants in 3 min, **52 caught**, 0 missed, 0 timeouts, 0 unviable.
+  - **Fix round 3** (`host.rs` only, after the IPv4 rule): the first run, 65 mutants, missed one: `&&`→`||` in a
+    write-back compare of the parsed IPv4 address. It was equivalent, because `Ipv4Addr`'s `FromStr` accepts only the
+    canonical form, so the compare was removed rather than tested. The rerun: 63 mutants in 8 min, **56 caught**,
+    7 unviable (`longest_zero_run` replaced by `Range` constructors that do not compile), 0 missed, 0 timeouts.
 - **Fuzz mutant check (X8):** four deliberately broken writers, each applied as a **temporary patch in a scratch
   checkout** (the parser's practice, `docs/notes/response-parser.md` §9.7), never as `cfg`-gated branches in
   engine-core. Each must be caught by §9.5 within **10 minutes or 10 M executions** on one core, from an empty corpus:
