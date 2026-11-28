@@ -850,9 +850,12 @@ new vectors in total, beyond the first draft's §9.1 rule groups.
   of `Protocol(MalformedResponse)` shares "Protocol" with the imported "Switching Protocols", and limit filler would
   match `TOO_LARGE/headers`). It holds by construction today (no `ErrorCode` variant carries bytes) and is kept as a
   tripwire for the day a variant gains a payload.
-- **Split test cost:** every split point of every vector stays (the brief's property); the workspace sets
-  `[profile.test] opt-level = 1` so the O(n²) sweep over the 64 KiB vectors takes ≈ 6 s instead of ≈ 57 s, with debug
-  assertions and overflow checks still on.
+- **Split test cost:** every split point of every vector stays (the brief's property), in
+  `every_vector_is_split_invariant_at_every_split`. Its O(n²) sweep over the 64 KiB vectors takes ≈ 6 s with the
+  workspace's `[profile.test] opt-level = 1` (≈ 57 s without), so it is `#[ignore]`d and CI runs it by name before
+  every merge. The default `every_vector_is_split_invariant` checks every split of inputs up to 4 KiB and, in larger
+  ones, the splits within 2 bytes of a byte change, within 64 bytes of either end and within 64 bytes of the
+  status-line and head limits, so everyday runs and mutation testing skip the repeated splits inside filler runs.
 
 ### 9.7 Fuzz (`h1_response`)
 - The brief's split-equality property, over **multi-message inputs**: 0–12 interim heads plus a final head, random

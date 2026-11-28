@@ -16,6 +16,9 @@ use support::vectors::{Case, Expect, load_suite};
 const SUITE: &str = "engine-core:h1_response";
 const MALFORMED: ErrorCode = ErrorCode::Protocol(ProtocolDetail::MalformedResponse);
 const INTERNAL: ErrorCode = ErrorCode::Engine(EngineDetail::Internal);
+const EXHAUSTIVE_SPLIT_MAX_LEN: usize = 4096;
+const SPLIT_RADIUS: usize = 2;
+const EDGE_SPLITS: usize = 64;
 
 /// What a connection delivers for one exchange when the server sends `input` and closes.
 #[derive(Debug, PartialEq, Eq)]
@@ -150,9 +153,38 @@ fn all_h1_response_vectors() {
 
 #[test]
 fn every_vector_is_split_invariant() {
+    assert_split_invariant(boundary_splits);
+}
+
+#[test]
+#[ignore = "O(n²) sweep over every split of the 64 KiB vectors; CI runs it by name with --ignored"]
+fn every_vector_is_split_invariant_at_every_split() {
+    assert_split_invariant(|input| (1..input.len()).collect());
+}
+
+#[test]
+fn boundary_splits_cover_small_inputs_byte_changes_edges_and_limits() {
+    let small = vec![b'a'; EXHAUSTIVE_SPLIT_MAX_LEN];
+    assert_eq!(
+        boundary_splits(&small),
+        (1..small.len()).collect::<Vec<_>>()
+    );
+
+    let mut large = vec![b'a'; 70_000];
+    large[30_000] = b'\r';
+    let splits = boundary_splits(&large);
+    for expected in [1, 29_998, 30_000, 30_003, 8_192, 65_536, 69_999] {
+        assert!(splits.contains(&expected), "missing split {expected}");
+    }
+    for skipped in [20_000, 29_996, 30_004, 50_000] {
+        assert!(!splits.contains(&skipped), "unexpected split {skipped}");
+    }
+}
+
+fn assert_split_invariant(splits: impl Fn(&[u8]) -> Vec<usize>) {
     for (file, case) in load_suite(SUITE) {
         let whole = parse_whole(&case);
-        for split in 1..case.input.len() {
+        for split in splits(&case.input) {
             assert_eq!(
                 parse_fed_in_two(&case, split),
                 whole,
@@ -167,6 +199,31 @@ fn every_vector_is_split_invariant() {
             case.name
         );
     }
+}
+
+fn boundary_splits(input: &[u8]) -> Vec<usize> {
+    if input.len() <= EXHAUSTIVE_SPLIT_MAX_LEN {
+        return (1..input.len()).collect();
+    }
+    let limits = [H1_LIMITS.max_status_line_bytes, H1_LIMITS.max_head_bytes];
+    (1..input.len())
+        .filter(|&split| {
+            near_byte_change(input, split)
+                || split <= EDGE_SPLITS
+                || input.len() - split <= EDGE_SPLITS
+                || limits
+                    .iter()
+                    .any(|&limit| split.abs_diff(limit) <= EDGE_SPLITS)
+        })
+        .collect()
+}
+
+fn near_byte_change(input: &[u8], split: usize) -> bool {
+    let first = split.saturating_sub(SPLIT_RADIUS + 1);
+    let last = (split + SPLIT_RADIUS).min(input.len() - 1);
+    input[first..=last]
+        .windows(2)
+        .any(|pair| pair[0] != pair[1])
 }
 
 /// Tripwire: `ErrorCode` carries no bytes today, so this holds by construction; it fails the day an error variant
