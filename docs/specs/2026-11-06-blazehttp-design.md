@@ -641,7 +641,7 @@ Wake-latency strategy for G1-low · small-body threshold and arena sizes · `rin
 **Engine** — the Rust part that talks to the network. **Facade** — the axios-style API layer. **Batching** — handing many requests/responses across in one go. **Gate** — a measured pass/fail check before moving on. **Conformance suite** — one set of behaviour tests every transport must pass. **Vectors** — test cases stored as data. **SSRF** — tricking a server into calling internal addresses. **Smuggling** — malformed HTTP that makes two parties disagree about where a message ends.
 
 ## 24. Spike folder
-`spike/httpbench/` — `bench2.mjs` + `dockerbench.sh` (reference numbers), `rustnode/` (prototype), `goserver/`, cross-language clients; `xlang/` was removed on 2026-11-29 (superseded by `docs/perf/2026-11-29-http-client-benchmark.md`).
+`spike/httpbench/` — `bench2.mjs` + `dockerbench.sh` (reference numbers), `rustnode/` (prototype), `goserver/`; the cross-language and Node client comparisons (`xlang/` and the other client scripts) were removed on 2026-11-29 because competitor benchmarks live in the benchmark repository (superseded by `docs/perf/2026-11-29-http-client-benchmark.md`).
 
 ## 25. Review log
 - **Round 1 (v1→v2):** 6 blockers, 16 high.
