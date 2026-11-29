@@ -7,7 +7,7 @@ blazehttp: public npm HTTP client with an axios-style TypeScript API and our **o
 
 ## Status and next step
 - Design complete; confirm the owner's approval before planning.
-- Next: write the **P0 build plan** (weeks 1–3) from the design using the `superpowers:writing-plans` skill, then build P0 through the review gate (§16 of the design).
+- Next: write the **P0 build plan** (weeks 1–3) from the design using the `implementation-plan` skill, then build P0 through the review gate (§16 of the design). Performance work follows the `performance-engineering` skill (prior-art research, measured wins only, `docs/perf/journal.md`).
 
 ## Owner decisions (do not change without asking)
 - Name `blazehttp`; licence MIT OR Apache-2.0; public repo on the owner's GitHub; owner's npm account and npm org `blazehttp` (`@blazehttp/<target>` platform packages).
