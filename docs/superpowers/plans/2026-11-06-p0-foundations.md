@@ -101,7 +101,6 @@ crates/engine-bench/                      G0 harness + Rust competitors
 crates/bench-server/                      fixed-response server (lib + bin)
 bench/harness/                            Docker orchestration, stats, validity, reports (TS)
 bench/g1/                                 Node-side G1 client runner
-bench/xlang/{c,cpp,zig,go}/               cross-language baseline clients
 bench/docker/                             Dockerfiles
 bench/results/                            committed gate-run JSONL
 packages/blazehttp/                       main npm package (loader, NativeSession seed, generated spec)
@@ -690,23 +689,16 @@ export function g0Verdict(blazeCpu: readonly number[], rivalCpu: readonly number
 
 ---
 
-### Task 11: Quick cross-language baseline (top four non-Rust G0 clients)
+### Task 11: Quick cross-language baseline (against the benchmark repository)
 
 **Files:**
-- Create: `bench/xlang/{cpp,c,zig,go}/` ported from `spike/httpbench/xlang/{cpp,c,zig}` and `spike/httpbench/goclient`. Each has its own Dockerfile and pins its toolchain (Zig stays on the spike's 0.17.1). The ports:
-  - replace JSON parsing with FNV-1a over the body bytes and compare it with `--expect`;
-  - read CPU from `/proc/self/stat`;
-  - accept `--path`, `--concurrency` and `--secs`;
-  - print one `RunResult`-shaped JSON line.
-- Modify: `bench/harness/cli.ts` (`xlang` subcommand)
 - Create: `docs/notes/xlang-baseline.md`
+- No clients in other languages are written here (owner decision 2026-11-29, design §16.2). The competitors already exist in the benchmark repository at `~/http-bench-bc2c7c`; its method and reference numbers are in `docs/perf/2026-11-29-http-client-benchmark.md`, and its client contract is `docs/contract.md` in that repository.
 
-The four clients are the G0-eligible non-Rust rows of §1-E in order: C++ Boost.Beast, Zig `std.http.Client` (blocking, threads = c, labelled), C libcurl multi and Go `net/http`. Bun is excluded because it is not a G0 competitor. fasthttp, libh2o and cpp-httplib come in P1a (E7). Build flags per §16.2: C/C++ `-O3`, Zig `ReleaseFast`, Go defaults.
-
-- [ ] **Step 1: Port each client and smoke-test it.** Run `pnpm bench xlang --dev --rounds 1 --clients cpp,c,zig,go,raw`. Expected: 5 valid samples, every checksum matches `bench/cells.json`.
-- [ ] **Step 2: Run the baseline in the nightly window.** Run `pnpm bench xlang --rounds 10 --cells 1k --closed 50 --clients cpp,c,zig,go,raw` and commit the results JSONL. If the owner has not yet set a window, use a `--dev` run, label it provisional in the note, and repeat in the first window.
-- [ ] **Step 3: Write the result.** Add a journal entry and fill `docs/notes/xlang-baseline.md` with a table of each competitor's CPU µs/req ÷ the raw loop's CPU µs/req, with the 95% CI. **If any competitor's ratio CI includes or falls below 1.10**, open `docs/decisions/p0-io-uring.md` for the owner. It states the data and the question "fund `io_uring`/own-reactor research?" (§15 P0 acceptance) and is linked from the P0 report.
-- [ ] **Step 4: Commit** `Add cross-language baseline clients with checksum-equal work` and open a PR.
+- [ ] **Step 1: Add the raw loop as a client of the benchmark repository and smoke-test it.** Add `rust-raw` (the 40-line tokio + httparse loop of §1-F) following that repository's `docs/contract.md`, then run `python3 -m runner.bench build --client rust-raw` and `python3 -m runner.bench smoke --client rust-raw` there. Expected: an `ok` line for `h1` with 50 connections.
+- [ ] **Step 2: Run the baseline in the nightly window.** In the benchmark repository run `python3 -m runner.bench run --part main --client rust-raw --client c-h2o --client cpp-cnetmod --client zig-std --client cpp-cinatra`, so the raw loop and the top four non-Rust clients are measured in the same session. If the owner has not yet set a window, run on an idle host, label it provisional in the note, and repeat in the first window.
+- [ ] **Step 3: Write the result.** Add a journal entry and fill `docs/notes/xlang-baseline.md` with a table of each competitor's CPU µs/req ÷ the raw loop's CPU µs/req, with the spread over rounds. **If any competitor's ratio is at or below 1.10**, open `docs/decisions/p0-io-uring.md` for the owner. It states the data and the question "fund `io_uring`/own-reactor research?" (§15 P0 acceptance) and is linked from the P0 report.
+- [ ] **Step 4: Commit** `Add the cross-language baseline against the benchmark repository` and open a PR.
 
 ---
 
@@ -843,7 +835,7 @@ export class NativeSession {
   Commit the results. Record in the journal the spike prototype's re-measured median. The reference-cell gate stays ≥ max(63,790, that median) (§16.1). If reproduction fails, stop and report to the owner with the data. Do not delete `spike/`.
 - [ ] **Step 4: Record the first own-engine G1 number.** Run `blaze-proto` on the reference cell and record it (informational in P0; the gate is P1a).
 - [ ] **Step 5: Retire the spike.**
-  1. Confirm that Task 11 has landed and that `bench/` has ported the payload, the raw loop and the xlang clients.
+  1. Confirm that Task 11 has landed and that `bench/` has ported the payload and the raw loop.
   2. Remove the `spike-proto` client.
   3. Tag the last commit that contains the spike: `git tag p0-spike-final && git push origin p0-spike-final`. The x64 re-measure of the spike prototype (§16.1, "re-measured on that same host") runs from this tag whenever the VM arrives.
   4. Run `git rm -r spike/`.
